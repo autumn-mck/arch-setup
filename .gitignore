@@ -1,0 +1,7 @@
+__pycache__/
+
+# downloaded by the scripts while they run, and deleted again when they finish
+/cachyos-repo/
+/cachyos-repo.tar.xz
+/yay/
+/colloid-gtk-theme/
