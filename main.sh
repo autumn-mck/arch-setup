@@ -5,7 +5,7 @@ set -e
 
 systemctl --user enable --now syncthing.service
 
-sudo systemctl enable --now bluetooth paccache.timer smartd btrfs-scrub@-.timer
+sudo systemctl enable --now NetworkManager bluetooth paccache.timer smartd btrfs-scrub@-.timer
 
 # firewall
 sudo ufw default deny incoming

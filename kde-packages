@@ -3,6 +3,7 @@ kdialog
 
 plasma-login-manager
 kwallet-pam
+kwalletmanager
 
 plasma-desktop
 kdeplasma-addons
@@ -14,9 +15,14 @@ plasma-firewall
 
 kde-gtk-config
 
+kimageformats
+qt6-multimedia-ffmpeg
+
 dolphin
+kio-admin
 kate
 gwenview
+haruna
 spectacle
 bluedevil
 
@@ -29,3 +35,8 @@ union
 partitionmanager
 qrca
 kinfocenter
+
+kwin-scripts-krohnkite-git
+
+# to build lightlyshaders
+qt6-tools

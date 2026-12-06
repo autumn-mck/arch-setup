@@ -18,6 +18,16 @@ rm -rf ./catppuccin-kde
 # also copy cursors to /usr/share/icons so the login greeter can use them
 sudo cp -r "$HOME/.local/share/icons/Catppuccin-Macchiato-Mauve-Cursors/" "/usr/share/icons/Catppuccin-Macchiato-Mauve-Cursors/"
 
+# lightlyshaders: needs rebuilding after most Plasma updates
+lightlyshaders_dir="$HOME/projects/LightlyShaders"
+if [ ! -d "$lightlyshaders_dir" ]; then
+	mkdir -p "$HOME/projects"
+	git clone https://github.com/autumn-mck/LightlyShaders "$lightlyshaders_dir"
+fi
+cmake -S "$lightlyshaders_dir" -B "$lightlyshaders_dir/qt6build" -DCMAKE_INSTALL_PREFIX=/usr
+cmake --build "$lightlyshaders_dir/qt6build" --parallel
+sudo cmake --install "$lightlyshaders_dir/qt6build"
+
 # kdeglobals
 
 ## General
