@@ -3,6 +3,7 @@ base-devel
 
 # system
 reflector
+cachyos-rate-mirrors
 rsync
 pacman-contrib
 

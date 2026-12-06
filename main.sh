@@ -38,7 +38,10 @@ sudo mkdir -p "/etc/xdg/reflector"
 sudo cp "./config/reflector.conf" "/etc/xdg/reflector/reflector.conf"
 sudo mkdir -p "/etc/systemd/system/reflector.timer.d"
 sudo cp "./config/reflector.timer.override" "/etc/systemd/system/reflector.timer.d/override.conf"
-sudo systemctl enable --now reflector.timer
+# sudo systemctl enable --now reflector.timer
+
+# cachyos-rate-mirrors ranks the mirrors instead
+sudo systemctl enable --now cachyos-rate-mirrors.timer
 
 # cap the system journal
 sudo mkdir -p "/etc/systemd/journald.conf.d"
