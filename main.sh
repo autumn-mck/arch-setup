@@ -31,6 +31,8 @@ sudo systemctl enable kmsconvt@.service
 
 # git config
 git config --global init.defaultBranch main
+git config --global user.name >/dev/null || git config --global user.name "Autumn McKee"
+git config --global user.email >/dev/null || git config --global user.email "git@mck.is"
 git lfs install
 
 # reflector
@@ -107,9 +109,13 @@ cp "./config/helium-preload.desktop" "$XDG_CONFIG_HOME/autostart/helium-preload.
 install -Dm755 "./config/qbt-flatten.py" "$HOME/.local/bin/qbt-flatten"
 python3 "./config/qbt-conf.py" "$XDG_CONFIG_HOME/qBittorrent/qBittorrent.conf" "$HOME/.local/bin/qbt-flatten"
 
+git clone --depth=1 https://github.com/vinceliuice/Colloid-gtk-theme colloid-gtk-theme
+./colloid-gtk-theme/install.sh -d "$XDG_DATA_HOME/themes" -n Catppuccin -t purple -c dark -s compact --tweaks catppuccin
+rm -rf ./colloid-gtk-theme
+
 # gsettings stuff
 gsettings set org.gnome.desktop.interface font-antialiasing \'rgba\'
-gsettings set org.gnome.desktop.interface gtk-theme \'catppuccin-macchiato-mauve-standard+default\'
+gsettings set org.gnome.desktop.interface gtk-theme \'Catppuccin-Purple-Dark-Compact-Catppuccin\'
 
 # syncthing
 syncthing cli config folders add --id qg4t0-4eepi --label "Android Camera" --path "$HOME/Pictures/AndroidCamera"
