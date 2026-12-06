@@ -1,0 +1,11 @@
+# refresh the copies of limine on the boot partition
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = limine
+
+[Action]
+Description = Copying Limine to the boot partition...
+When = PostTransaction
+Exec = /usr/bin/sh -c 'new=/usr/share/limine/BOOTX64.EFI; own=/boot/EFI/limine/BOOTX64.EFI; fallback=/boot/EFI/BOOT/BOOTX64.EFI; [ -e "$own" ] || exit 0; if cmp -s "$own" "$fallback"; then cp "$new" "$fallback"; fi; cp "$new" "$own"'

@@ -1,0 +1,169 @@
+# Dawn on boot, dusk on shutdown, over the limine wallpaper. For a 2880x1920 screen.
+# Images come from config/limine/render-plymouth.sh
+
+FRAMES = 48;        # set by render-plymouth.sh
+RATE = 50;          # refreshes a second
+DAWN = 10;          # seconds, without boot progress
+DUSK = 3;           # seconds
+FASTEST = 3;        # seconds, at least
+
+# the picture's dark ground, #181926
+Window.SetBackgroundTopColor(0.094, 0.098, 0.149);
+Window.SetBackgroundBottomColor(0.094, 0.098, 0.149);
+
+origin.x = Window.GetX() + Math.Int((Window.GetWidth() - 2880) / 2);
+origin.y = Window.GetY() + Math.Int((Window.GetHeight() - 1920) / 2);
+centre.x = origin.x + 1440;
+centre.y = origin.y + 960;
+
+background.image = Image("background.png");
+background.sprite = Sprite(background.image);
+background.sprite.SetPosition(origin.x, origin.y, 0);
+
+# the parts of the picture that change, and where their top left corner sits in it
+# parts:begin (written by render-plymouth.sh)
+part[0].name = "planet"; part[0].x = 1640; part[0].y = 908;
+part[1].name = "moon-a"; part[1].x = 474; part[1].y = 564;
+part[2].name = "moon-b"; part[2].x = 350; part[2].y = 1440;
+PARTS = 3;
+# parts:end
+
+for (p = 0; p < PARTS; p++) {
+    part[p].sprite = Sprite();
+    part[p].sprite.SetPosition(origin.x + part[p].x, origin.y + part[p].y, 1);
+}
+
+# day: 0 = the wallpaper, 1 = end of the dawn
+mode = Plymouth.GetMode();
+dusk = 0;
+if (mode == "shutdown" || mode == "reboot")
+    dusk = 1;
+
+fun show(day) {
+    frame = Math.Int(day * (FRAMES - 1) + 0.5);
+    if (frame != shown) {
+        for (p = 0; p < PARTS; p++)
+            part[p].sprite.SetImage(part[p].image[frame]);
+        global.shown = frame;
+    }
+}
+
+# load one frame up front, then one per refresh
+fun load_next() {
+    frame = loaded;
+    if (dusk)
+        frame = FRAMES - 1 - loaded;
+    for (p = 0; p < PARTS; p++)
+        part[p].image[frame] = Image(part[p].name + "-" + frame + ".png");
+    global.loaded = loaded + 1;
+}
+
+loaded = 0;
+shown = FRAMES;     # no frame yet
+along = 0;          # 0..1 through the animation
+tick = 0;
+progress = 0;
+load_next();
+show(dusk);
+
+fun boot_progress_callback(duration, fraction) {
+    global.progress = fraction;
+}
+Plymouth.SetBootProgressFunction(boot_progress_callback);
+
+fun refresh_callback() {
+    if (loaded < FRAMES)
+        load_next();
+
+    # by the clock, or by boot progress if that is ahead
+    seconds = tick / RATE;
+    if (dusk) {
+        goal = seconds / DUSK;
+    } else {
+        goal = seconds / DAWN;
+        if (progress > goal)
+            goal = progress;
+    }
+    if (goal > 1)
+        goal = 1;
+    # not past the frames loaded so far
+    ready = (loaded - 1) / (FRAMES - 1);
+    if (goal > ready)
+        goal = ready;
+
+    # limited speed, never backwards
+    if (goal > along) {
+        along = along + 1 / (RATE * FASTEST);
+        if (along > goal)
+            along = goal;
+        if (dusk)
+            show(1 - along);
+        else
+            show(along);
+    }
+    tick++;
+}
+Plymouth.SetRefreshFunction(refresh_callback);
+
+# text: passwords, questions and messages
+INK.r = 0.776; INK.g = 0.627; INK.b = 0.965;    # #c6a0f6
+
+prompt = null;
+entry = null;
+bullets = null;
+message = null;
+
+fun text_image(text) {
+    return Image.Text(text, INK.r, INK.g, INK.b);
+}
+
+fun place_centred(sprite, image, y) {
+    sprite.SetPosition(centre.x - Math.Int(image.GetWidth() / 2), y, 10);
+}
+
+fun display_password_callback(text, bullet_count) {
+    if (!text)
+        text = "Password";
+    prompt.image = text_image(text);
+    prompt.sprite = Sprite(prompt.image);
+    place_centred(prompt.sprite, prompt.image, centre.y - 2 * prompt.image.GetHeight());
+
+    # redraw every bullet
+    bullets = null;
+    bullet_image = text_image("*");
+    start = centre.x - Math.Int(bullet_count * bullet_image.GetWidth() / 2);
+    for (i = 0; i < bullet_count; i++) {
+        bullets[i].sprite = Sprite(bullet_image);
+        bullets[i].sprite.SetPosition(start + i * bullet_image.GetWidth(), centre.y, 10);
+    }
+}
+Plymouth.SetDisplayPasswordFunction(display_password_callback);
+
+fun display_question_callback(text, answer) {
+    prompt.image = text_image(text);
+    prompt.sprite = Sprite(prompt.image);
+    place_centred(prompt.sprite, prompt.image, centre.y - 2 * prompt.image.GetHeight());
+
+    entry = null;
+    if (answer != "") {
+        entry.image = text_image(answer);
+        entry.sprite = Sprite(entry.image);
+        place_centred(entry.sprite, entry.image, centre.y);
+    }
+}
+Plymouth.SetDisplayQuestionFunction(display_question_callback);
+
+fun display_normal_callback() {
+    prompt = null;
+    entry = null;
+    bullets = null;
+    message = null;
+}
+Plymouth.SetDisplayNormalFunction(display_normal_callback);
+
+fun message_callback(text) {
+    message.image = text_image(text);
+    message.sprite = Sprite(message.image);
+    place_centred(message.sprite, message.image, centre.y + 4 * message.image.GetHeight());
+}
+Plymouth.SetMessageFunction(message_callback);

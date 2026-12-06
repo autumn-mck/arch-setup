@@ -113,6 +113,53 @@ git clone --depth=1 https://github.com/vinceliuice/Colloid-gtk-theme colloid-gtk
 ./colloid-gtk-theme/install.sh -d "$XDG_DATA_HOME/themes" -n Catppuccin -t purple -c dark -s compact --tweaks catppuccin
 rm -rf ./colloid-gtk-theme
 
+# boot splash
+sudo rm -rf /usr/share/plymouth/themes/textmode
+sudo cp -r ./config/plymouth/textmode /usr/share/plymouth/themes/textmode
+# plymouth hook goes right after udev, or the console blanks the screen first
+sudo sed -i -E '/^HOOKS=/{s/ plymouth\>//;s/\<(udev|systemd)\>/& plymouth/}' /etc/mkinitcpio.conf
+# no kms hook: waiting for the graphics driver delays boot by ~3s
+sudo sed -i -E '/^HOOKS=/s/ kms\>//' /etc/mkinitcpio.conf
+if [ -e /etc/kernel/cmdline ] && ! grep -qw splash /etc/kernel/cmdline; then
+	sudo sed -i '1s/$/ quiet splash/' /etc/kernel/cmdline
+fi
+# Framework 13, 2880x1920 panel: boot at 60 Hz with DSC off (0x4), matching the firmware,
+# so the screen never goes black. 0x10 turns off PSR
+if [ -e /etc/kernel/cmdline ] && grep -q '^Laptop 13 (AMD' /sys/class/dmi/id/product_name 2>/dev/null \
+	&& grep -qx 2880x1920 /sys/class/drm/card*-eDP-1/modes 2>/dev/null; then
+	mask="$(grep -o 'amdgpu\.dcdebugmask=[^ ]*' /etc/kernel/cmdline | head -n 1 | cut -d= -f2)"
+	mask="$(printf '0x%x' "$(( ${mask:-0x10} | 0x4 ))")"
+	sudo sed -i -E -e 's/ ?amdgpu\.dcdebugmask=[^ ]*//g' -e 's/ ?video=eDP-1:[^ ]*//g' \
+		-e "1s/\$/ amdgpu.dcdebugmask=$mask video=eDP-1:2880x1920@60/" /etc/kernel/cmdline
+fi
+# the theme is drawn 1:1, so no hidpi scaling
+sudo mkdir -p /etc/plymouth
+[ -e /etc/plymouth/plymouthd.conf ] || echo "[Daemon]" | sudo tee /etc/plymouth/plymouthd.conf >/dev/null
+sudo sed -i '/^DeviceScale=/d' /etc/plymouth/plymouthd.conf
+sudo sed -i '/^\[Daemon\]/a DeviceScale=1' /etc/plymouth/plymouthd.conf
+# picture the kernel image draws at start
+sudo install -Dm644 ./config/limine/renders/handoff.bmp /etc/kernel/handoff.bmp
+[ -e /etc/kernel/uki.conf ] || echo "[UKI]" | sudo tee /etc/kernel/uki.conf >/dev/null
+sudo sed -i '/^Splash=/d' /etc/kernel/uki.conf
+sudo sed -i '/^\[UKI\]/a Splash=/etc/kernel/handoff.bmp' /etc/kernel/uki.conf
+# keep the last frame up until the login screen draws
+sudo rm -f /etc/systemd/system/plymouth-quit.service.d/retain-splash.conf
+sudo install -Dm644 ./config/plymouth/handover.conf /etc/systemd/system/plymouth-quit.service.d/handover.conf
+sudo install -Dm644 ./config/plymouth/plymouth-quit-late.service /etc/systemd/system/plymouth-quit-late.service
+sudo systemctl daemon-reload
+sudo systemctl enable plymouth-quit-late.service
+# don't make the login screen wait for the network
+sed 's/ network\.target//' /usr/lib/systemd/system/systemd-user-sessions.service \
+	| sudo tee /etc/systemd/system/systemd-user-sessions.service >/dev/null
+# Framework 13: login screen at 60 Hz too, so 120 Hz starts with the desktop
+if grep -q '^Laptop 13 (AMD' /sys/class/dmi/id/product_name 2>/dev/null \
+	&& grep -qx 2880x1920 /sys/class/drm/card*-eDP-1/modes 2>/dev/null; then
+	sudo install -Dm644 -o plasmalogin -g plasmalogin ./config/plasmalogin-kwinoutputconfig.json \
+		/var/lib/plasmalogin/.config/kwinoutputconfig.json
+fi
+# -R rebuilds the boot images
+sudo plymouth-set-default-theme -R textmode
+
 # gsettings stuff
 gsettings set org.gnome.desktop.interface font-antialiasing \'rgba\'
 gsettings set org.gnome.desktop.interface gtk-theme \'Catppuccin-Purple-Dark-Compact-Catppuccin\'

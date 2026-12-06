@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Text mode
+Description=One-bit ringed planet at a small dawn; continues the Limine wallpaper
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/textmode
+ScriptFile=/usr/share/plymouth/themes/textmode/textmode.script

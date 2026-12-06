@@ -42,7 +42,38 @@ fi
 # base packages
 sudo pacman -Syu --needed --noconfirm $(cat ./packages | grep --invert-match "#" | grep .)
 
+# cachyos kernels as unified kernel images, booted by limine.
+# presets must exist before the packages are installed
+esp="$(sudo bootctl --print-esp-path)"
+sudo mkdir -p "$esp/EFI/Linux"
+if [ ! -e /etc/kernel/cmdline ]; then
+	# the running command line, minus what the boot loader added
+	sed -E -e 's/(^| )(initrd|BOOT_IMAGE)=[^ ]*//g' -e 's/^ *//' /proc/cmdline | sudo tee /etc/kernel/cmdline >/dev/null
+fi
+if [ ! -e /etc/mkinitcpio.d/linux-cachyos.preset ]; then
+	printf '%s\n' \
+		'ALL_kver="/boot/vmlinuz-linux-cachyos"' \
+		"PRESETS=('default')" \
+		"default_uki=\"$esp/EFI/Linux/arch-cachyos.efi\"" \
+		| sudo tee /etc/mkinitcpio.d/linux-cachyos.preset >/dev/null
+fi
+# lts is the spare, with a fallback image
+if [ ! -e /etc/mkinitcpio.d/linux-cachyos-lts.preset ]; then
+	printf '%s\n' \
+		'ALL_kver="/boot/vmlinuz-linux-cachyos-lts"' \
+		"PRESETS=('default' 'fallback')" \
+		"default_uki=\"$esp/EFI/Linux/arch-cachyos-lts.efi\"" \
+		"fallback_uki=\"$esp/EFI/Linux/arch-cachyos-lts-fallback.efi\"" \
+		'fallback_options="-S autodetect"' \
+		| sudo tee /etc/mkinitcpio.d/linux-cachyos-lts.preset >/dev/null
+fi
+
+sudo pacman -S --needed --noconfirm systemd-ukify linux-cachyos linux-cachyos-headers linux-cachyos-lts linux-cachyos-lts-headers
+
+sh ./config/limine/install.sh
+
 mkdir -p "$HOME/.config/environment.d/"
 cp "./config/env-vars.conf" "$HOME/.config/environment.d/"
 
 echo "probably a better way to do it, but just reboot and run main.sh, then amd.sh (or intel.sh)"
+echo "once limine has booted: ./config/limine/install.sh fallback, to also make it the firmware's fallback loader"

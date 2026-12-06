@@ -15,6 +15,7 @@ usbutils
 pkgstats
 ufw
 fwupd
+plymouth
 dosfstools
 
 # firmware mkinitcpio otherwise warns about

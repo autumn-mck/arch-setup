@@ -1,0 +1,19 @@
+<!doctype html>
+<!-- Limine wallpaper, drawn on its character grid: with term_margin 288, 2880x1920 is 160x60 cells of
+     18x32 px. Drawn at 1x and scaled 2x. Render with ../render.sh -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Text Mode</title>
+<style>
+  * { margin: 0; padding: 0; }
+  html, body { width: 2880px; height: 1920px; overflow: hidden; background: #181926; }
+  canvas { position: absolute; left: 0; top: 0; width: 2880px; height: 1920px; image-rendering: pixelated; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1440" height="960"></canvas>
+<script src="layout.js"></script>
+<script src="textmode.js"></script>
+</body>
+</html>

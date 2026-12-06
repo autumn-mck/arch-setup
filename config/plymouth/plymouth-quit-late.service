@@ -1,0 +1,13 @@
+# quit plymouth only once the login screen has the display (see handover.conf):
+# quitting earlier turns the screen off and on
+[Unit]
+Description=Quit Plymouth once the login screen has the display
+After=display-manager.service plymouth-quit.service
+
+[Service]
+Type=oneshot
+# wait up to 10s for the greeter, then 1s for it to draw
+ExecStart=/bin/sh -c 'i=0; until pgrep -f "[p]lasma-login-greeter" >/dev/null || [ $$i -ge 100 ]; do sleep 0.1; i=$$((i+1)); done; sleep 1; exec /usr/bin/plymouth quit --retain-splash'
+
+[Install]
+WantedBy=graphical.target
