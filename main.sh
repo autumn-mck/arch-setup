@@ -103,6 +103,10 @@ mv "$helium_profile/Preferences.new" "$helium_profile/Preferences"
 mkdir -p "$XDG_CONFIG_HOME/autostart/"
 cp "./config/helium-preload.desktop" "$XDG_CONFIG_HOME/autostart/helium-preload.desktop"
 
+# qBittorrent: qbt-flatten runs on each added torrent, via the Web UI
+install -Dm755 "./config/qbt-flatten.py" "$HOME/.local/bin/qbt-flatten"
+python3 "./config/qbt-conf.py" "$XDG_CONFIG_HOME/qBittorrent/qBittorrent.conf" "$HOME/.local/bin/qbt-flatten"
+
 # gsettings stuff
 gsettings set org.gnome.desktop.interface font-antialiasing \'rgba\'
 gsettings set org.gnome.desktop.interface gtk-theme \'catppuccin-macchiato-mauve-standard+default\'
