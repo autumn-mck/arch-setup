@@ -7,6 +7,8 @@ systemctl --user enable --now syncthing.service
 
 sudo systemctl enable --now NetworkManager bluetooth paccache.timer smartd btrfs-scrub@-.timer
 
+sudo sed -i 's/^#WIRELESS_REGDOM="FR"/WIRELESS_REGDOM="FR"/' /etc/conf.d/wireless-regdom
+
 # firewall
 sudo ufw default deny incoming
 sudo ufw default allow outgoing

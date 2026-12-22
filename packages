@@ -9,6 +9,8 @@ pacman-contrib
 arch-wiki-docs
 
 networkmanager
+wireless-regdb
+iw
 power-profiles-daemon
 usbutils
 
