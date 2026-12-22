@@ -39,6 +39,11 @@ WEAK = {"PROPER", "REPACK", "INTERNAL", "LIMITED", "EXTENDED", "UNRATED", "REMAS
         "COMPLETE", "MULTI", "DUAL", "ITA", "ENG", "FRE", "GER", "SPA", "SUBS", "MA"}
 EPISODE = re.compile(r"(?i)(?<![a-z0-9])s(\d{1,2})[ ._-]?e(\d{1,3})(?:-?e(\d{1,3}))?(?!\d)|(?<![\dx])(\d{1,2})x(\d{2})(?!\d)")
 SEASON = re.compile(r"(?i)^s\d{1,2}(-s?\d{1,2})?$")
+# Releases that may carry translated episode titles.
+FOREIGN = re.compile(r"""(?x)(?<![A-Za-z])(
+    [Ii]TA | FRE | FRA | VFF | VOSTFR | GER | DEU | SPA | ESP | POR | RUS | PL | M[Uu]LT[Ii] |
+    (?i:italian | (true)?french | german | spanish | castellano | latino | portuguese | dublado | polish | russian)
+)(?![A-Za-z])""")
 GENERIC = re.compile(r"(?i)^(episode|ep|part|chapter)\s*\d+$")
 LANG = {"en", "eng", "english", "forced", "sdh", "cc", "hi", "fr", "fre", "french", "de", "ger",
         "german", "es", "spa", "spanish", "it", "ita", "italian", "nl", "dut", "pt", "por"}
@@ -135,7 +140,7 @@ def similar(a, b):
 
 
 def tvmaze(show, year):
-    """-> (show name, premiere year, {(season, episode): title}), or None."""
+    """-> (show name, premiere year, {(season, episode): title}, whether the name is a sure match), or None."""
     def premiered(s):
         return (s.get("premiered") or "")[:4]
 
@@ -161,7 +166,7 @@ def tvmaze(show, year):
         log(f"  tvmaze lookup failed for {show!r}: {e!r}")
         return None
     titles = {(e["season"], e["number"]): e["name"] for e in eps if e.get("number") and e.get("name")}
-    return (show if r == 1 else s["name"]), premiered(s) or None, titles
+    return (show if r == 1 else s["name"]), premiered(s) or None, titles, r < 2
 
 
 def episode_names(source, videos):
@@ -176,11 +181,13 @@ def episode_names(source, videos):
         return None
     titles = {}
     if found := tvmaze(show, year):
-        name, premiered, looked_up = found
-        # If most titles the release already carries disagree, it's the wrong show.
+        name, premiered, looked_up, sure = found
+        # If most titles the release already carries disagree, it's the wrong show,
+        # unless they're just translated: then TVmaze's English ones are wanted.
+        translated = sure and any(FOREIGN.search(n) for n in [source] + [stem(f["name"]) for f in videos])
         pairs = [(t, looked_up[season, nums[0]]) for season, nums, t in eps.values()
                  if t and (season, nums[0]) in looked_up]
-        if pairs and 2 * sum(similar(a, b) >= 0.6 for a, b in pairs) < len(pairs):
+        if pairs and not translated and 2 * sum(similar(a, b) >= 0.6 for a, b in pairs) < len(pairs):
             log(f"  tvmaze: {name!r} doesn't match the episode titles of {show!r}, ignoring it")
         else:
             show, year, titles = name, year or premiered, looked_up
