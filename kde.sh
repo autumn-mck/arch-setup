@@ -16,7 +16,7 @@ ln -sfn "$HOME/.local/share/icons/" "$HOME/.icons"
 cd ..
 rm -rf ./catppuccin-kde
 # also copy cursors to /usr/share/icons so the login greeter can use them
-sudo cp -r "$HOME/.local/share/icons/Catppuccin-Macchiato-Mauve-Cursors/" "/usr/share/icons/Catppuccin-Macchiato-Mauve-Cursors/"
+sudo cp -rT "$HOME/.local/share/icons/Catppuccin-Macchiato-Mauve-Cursors" "/usr/share/icons/Catppuccin-Macchiato-Mauve-Cursors"
 
 # lightlyshaders: needs rebuilding after most Plasma updates
 lightlyshaders_dir="$HOME/projects/LightlyShaders"
